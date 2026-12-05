@@ -16,17 +16,31 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      # Step 2: Set up Python 3.10
+      # Step 2: Download and unpack split vendor archives into ./vendor
+      - name: Download and unpack vendor archives
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p /tmp/vendor_parts
+          gh release download v1.0.0-vendor \
+            --pattern "vendor-part*.zip" \
+            --dir /tmp/vendor_parts
+          for z in /tmp/vendor_parts/vendor-part*.zip; do
+            unzip -qo "$z" -d "${{ github.workspace }}"
+          done
+          rm -rf /tmp/vendor_parts
+
+      # Step 3: Set up Python 3.10
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: '3.10' # Matches Python 3.10 stable binary wheels for spaCy 3.7.5
 
-      # Step 3: Grant execution permissions for the shell scripts
+      # Step 4: Grant execution permissions for the shell scripts
       - name: Make scripts executable
         run: chmod +x ./main.sh ./process_downloaded_pdfs.sh ./PDFMerge.sh
 
-      # Step 4: Run the main.sh script with strict offline Hugging Face routing
+      # Step 5: Run the main.sh script with strict offline Hugging Face routing
       - name: Run main.sh
         env:
           APP_KEY: ${{ secrets.APP_KEY }}
